@@ -1,0 +1,35 @@
+name: Atlas daily data update
+on:
+  schedule:
+    - cron: "30 1 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pdftotext
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Build daily snapshot
+        run: python3 tools/update_snapshot.py snapshot.json
+      - name: Prepare Pages site
+        run: |
+          mkdir -p _site
+          cp snapshot.json _site/snapshot.json
+          echo "Atlas daily data snapshot" > _site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
